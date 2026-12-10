@@ -33,7 +33,8 @@ import type { Transaction } from '@/types'
 
 interface MerchantTransactionsProps {
   merchantLabel: string
-  merchantKey: string
+  /** Null = every store of the category. */
+  merchantKey: string | null
   /** Category id, 'none', or 'all'. */
   categoryId: string
   range: { from: string; to: string }

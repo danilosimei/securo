@@ -599,6 +599,18 @@ export function ExploreTab() {
                 color={groupColor}
               />
             )}
+
+            {/* The category's transactions, dated, without picking a store first. */}
+            {view === 'group' && level === 'merchant' && category && data.rows.length > 0 && (
+              <MerchantTransactions
+                merchantLabel={stateLabels.category ?? '…'}
+                merchantKey={null}
+                categoryId={category}
+                accountId={account}
+                flow={flow}
+                range={{ from: data.period.from, to: data.period.to }}
+              />
+            )}
           </div>
         </FadePanel>
       )}

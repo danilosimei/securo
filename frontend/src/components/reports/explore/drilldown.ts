@@ -26,7 +26,8 @@ export interface DrilldownInput {
   /** Category id, 'none' for the uncategorized transactions, or 'all' for
    *  every category (a store seen across all of them). */
   categoryId: string
-  merchantKey: string
+  /** Null = every store of the category. */
+  merchantKey: string | null
   page: number
   /** Only the transactions of this account. */
   accountId?: string | null
@@ -54,8 +55,9 @@ export function drilldownTransactionParams({ range, categoryId, merchantKey, pag
     ...categoryFilter(categoryId),
     ...(creditsOnly(flow, categoryId) ? { type: 'credit' } : {}),
     ...(accountId ? { account_id: accountId } : {}),
-    merchant_key: merchantKey,
-    status: 'posted',
+    ...(merchantKey ? { merchant_key: merchantKey } : {}),
+    // What the report counts: posted, plus pending card charges up to today.
+    status: 'spent',
     user_pnl_only: true,
     page,
     limit: DRILLDOWN_PAGE_SIZE,
@@ -69,7 +71,7 @@ export function transactionsPageLink({ range, categoryId, merchantKey, accountId
   else if (categoryId !== 'all') params.set('category_id', categoryId)
   if (accountId) params.set('account_id', accountId)
   if (creditsOnly(flow, categoryId)) params.set('type', 'credit')
-  params.set('merchant_key', merchantKey)
+  if (merchantKey) params.set('merchant_key', merchantKey)
   params.set('from_screen', 'reports')
   return `/transactions?${params}`
 }

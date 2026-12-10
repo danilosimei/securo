@@ -39,7 +39,9 @@ from app.services.categorization.events import (
 from app.services.credit_card_service import apply_effective_date
 from app.services.rule_service import apply_rules_to_transaction
 from app.services.fx_rate_service import stamp_primary_amount, convert as fx_convert
+from app.core.app_clock import app_today
 from app.services._query_filters import (
+    counts_as_spent,
     counts_as_pnl,
     counts_as_user_pnl,
     is_not_ignored,
@@ -299,7 +301,10 @@ async def get_transactions(
         base_query = base_query.where(is_transfer())
     elif txn_type:
         base_query = base_query.where(Transaction.type == txn_type)
-    if status:
+    if status == "spent":
+        # What the reports count: posted, plus pending card charges up to today.
+        base_query = base_query.where(counts_as_spent(app_today()))
+    elif status:
         base_query = base_query.where(Transaction.status == status)
     if currency:
         # Native-currency filter — match the column verbatim. Lets agents
