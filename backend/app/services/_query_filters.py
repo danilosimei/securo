@@ -53,6 +53,25 @@ def is_inside_provider_snapshot():
     return Transaction.source != "recurring"
 
 
+def counts_as_spent(as_of: date):
+    """SQL filter: the row counts in income/expense reports.
+
+    Posted rows, plus pending card charges dated by ``as_of``. On a card,
+    pending means "on the open bill": money already committed, which the
+    card balance already counts (see `counts_in_current_balance`). Pending
+    rows on other accounts (scheduled payments) stay forecast.
+    """
+    return or_(
+        is_confirmed(),
+        and_(
+            is_not_future(as_of),
+            Transaction.account_id.in_(
+                select(Account.id).where(Account.type == "credit_card")
+            ),
+        ),
+    )
+
+
 def counts_in_current_balance(as_of: date):
     """SQL filter: the row belongs in the balance labelled "current".
 
@@ -314,7 +333,7 @@ async def owner_split_offset_pnl(
             date_col >= month_start,
             date_col < month_end,
             date_col <= app_today(),
-            Transaction.status == "posted",
+            counts_as_spent(app_today()),
             counts_as_user_pnl(),
         )
         .group_by(Transaction.currency)
@@ -394,7 +413,7 @@ async def owner_split_offset_by_category(
             date_col >= month_start,
             date_col < month_end,
             date_col <= app_today(),
-            Transaction.status == "posted",
+            counts_as_spent(app_today()),
             counts_as_user_pnl(),
         )
         .group_by(Transaction.category_id, Transaction.currency)
@@ -478,7 +497,7 @@ async def viewer_shared_pnl(
             date_col >= month_start,
             date_col < month_end,
             date_col <= app_today(),
-            Transaction.status == "posted",
+            counts_as_spent(app_today()),
             counts_as_pnl(),
         )
         .group_by(Transaction.currency)
@@ -557,7 +576,7 @@ async def viewer_shared_spending_by_category(
             date_col >= month_start,
             date_col < month_end,
             date_col <= app_today(),
-            Transaction.status == "posted",
+            counts_as_spent(app_today()),
             counts_as_pnl(),
         )
         .group_by(Transaction.category_id, Transaction.currency)

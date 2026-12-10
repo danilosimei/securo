@@ -32,7 +32,9 @@ from app.models.category import Category
 from app.models.group import GroupMember
 from app.models.transaction import Transaction
 from app.models.transaction_split import TransactionSplit
+from app.core.app_clock import app_today
 from app.services._query_filters import (
+    counts_as_spent,
     counts_as_user_pnl,
     owner_split_offset_by_category,
     reporting_date_col,
@@ -282,7 +284,7 @@ async def _flow_rows(
         .where(
             Transaction.workspace_id == workspace_id,
             Transaction.source != "opening_balance",
-            Transaction.status == "posted",
+            counts_as_spent(app_today()),
             report_date >= lo,
             report_date <= hi,
             counts_as_user_pnl() if base_filter is None else base_filter,

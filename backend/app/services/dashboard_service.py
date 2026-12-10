@@ -16,6 +16,7 @@ from app.models.category import Category
 from app.models.recurring_transaction import RecurringTransaction
 from app.schemas.dashboard import DashboardSummary, SpendingByCategory, MonthlyTrend, ProjectedTransaction, DailyBalance, BalanceHistory
 from app.services._query_filters import (
+    counts_as_spent,
     counts_as_user_pnl,
     owner_split_offset_by_category,
     owner_split_offset_pnl,
@@ -180,8 +181,9 @@ async def _get_forecast_transactions(
             bucket_date >= range_start,
             bucket_date < range_end,
             Transaction.source != "opening_balance",
+            # Pending card charges already count as spent (counts_as_spent).
             or_(
-                Transaction.status == "pending",
+                ~counts_as_spent(today),
                 bucket_date > today,
             ),
         )
@@ -771,7 +773,7 @@ async def get_spending_by_category(
             report_date < month_end,
             report_date <= today,
             Transaction.source != "opening_balance",
-            Transaction.status == "posted",
+            counts_as_spent(today),
             counts_as_user_pnl(),
             *acct_filter,
         )
@@ -971,7 +973,7 @@ async def get_monthly_trend(
             Transaction.workspace_id == workspace_id,
             Transaction.source != "opening_balance",
             report_date <= today,
-            Transaction.status == "posted",
+            counts_as_spent(today),
             counts_as_user_pnl(),
             *acct_filter,
         )

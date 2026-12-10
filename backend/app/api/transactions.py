@@ -162,7 +162,7 @@ async def list_transactions(
     q: Optional[str] = Query(None),
     uncategorized: bool = Query(False),
     type: Optional[str] = Query(None),
-    status: Optional[str] = Query(None, description="Filter by transaction status (posted|pending)"),
+    status: Optional[str] = Query(None, description="Filter by transaction status (posted|pending), or spent: what the reports count"),
     page: int = Query(1, ge=1),
     limit: int = Query(50, ge=1, le=500),
     include_opening_balance: bool = Query(False),

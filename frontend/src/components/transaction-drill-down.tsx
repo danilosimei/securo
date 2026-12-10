@@ -81,8 +81,8 @@ export function TransactionDrillDown({
         type: filter?.type,
         from: filter?.from,
         to: filter?.to,
-        // Posted rows only, like the Dashboard cards the panel opens from.
-        status: 'posted',
+        // What the Dashboard cards count: posted, plus pending card charges up to today.
+        status: 'spent',
         page,
         limit: DRILL_DOWN_PAGE_SIZE,
         user_pnl_only: true,

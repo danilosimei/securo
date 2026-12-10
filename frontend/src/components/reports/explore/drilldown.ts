@@ -56,7 +56,8 @@ export function drilldownTransactionParams({ range, categoryId, merchantKey, pag
     ...(creditsOnly(flow, categoryId) ? { type: 'credit' } : {}),
     ...(accountId ? { account_id: accountId } : {}),
     ...(merchantKey ? { merchant_key: merchantKey } : {}),
-    status: 'posted',
+    // What the report counts: posted, plus pending card charges up to today.
+    status: 'spent',
     user_pnl_only: true,
     page,
     limit: DRILLDOWN_PAGE_SIZE,
