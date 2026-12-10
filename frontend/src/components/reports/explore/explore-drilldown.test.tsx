@@ -151,6 +151,19 @@ describe('Explore drill-down', () => {
     expect(url()).not.toContain('merchant=')
   })
 
+  it('in a category, lists its dated transactions under the stores', async () => {
+    const { user } = renderWithProviders(ui, { route: '/reports?tab=explore' })
+    await user.click(await inTable('Carro'))
+    await user.click(await inTable('Financiamento'))
+    await inTable('Stellantis')
+
+    expect(await screen.findByText('Parcela 1')).toBeInTheDocument()
+    expect(screen.getAllByText(new Date('2026-03-10T00:00:00').toLocaleDateString('en-US')).length).toBeGreaterThan(0)
+    const params = api.transactions.list.mock.lastCall?.[0]
+    expect(params).toMatchObject({ category_id: 'c1', status: 'posted' })
+    expect(params).not.toHaveProperty('merchant_key')
+  })
+
   it('opens a row with Enter', async () => {
     const { user } = renderWithProviders(ui, { route: '/reports?tab=explore' })
     await inTable('Carro')
