@@ -137,7 +137,7 @@ describe('TransactionDrillDown pagination and server total', () => {
     expect(screen.getByTestId('drill-down-total')).toHaveTextContent('$1,300.00')
     expect(screen.getByText('120 transactions')).toBeInTheDocument()
     expect(transactions.list).toHaveBeenCalledWith(
-      expect.objectContaining({ page: 1, limit: 50, status: 'posted', category_id: 'cat-1', user_pnl_only: true }),
+      expect.objectContaining({ page: 1, limit: 50, status: 'spent', category_id: 'cat-1', user_pnl_only: true }),
     )
   })
 

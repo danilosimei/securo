@@ -160,7 +160,7 @@ describe('Explore drill-down', () => {
     expect(await screen.findByText('Parcela 1')).toBeInTheDocument()
     expect(screen.getAllByText(new Date('2026-03-10T00:00:00').toLocaleDateString('en-US')).length).toBeGreaterThan(0)
     const params = api.transactions.list.mock.lastCall?.[0]
-    expect(params).toMatchObject({ category_id: 'c1', status: 'posted' })
+    expect(params).toMatchObject({ category_id: 'c1', status: 'spent' })
     expect(params).not.toHaveProperty('merchant_key')
   })
 
@@ -247,7 +247,7 @@ describe('Explore store transactions', () => {
     expect(await screen.findByText('Parcela 1')).toBeInTheDocument()
     expect(api.transactions.list).toHaveBeenCalledWith({
       from: '2025-10-01', to: '2026-09-30', category_id: 'c1', merchant_key: 'stellantis',
-      status: 'posted', user_pnl_only: true, page: 1, limit: 50,
+      status: 'spent', user_pnl_only: true, page: 1, limit: 50,
     })
     expect(screen.getByText(t('reports.explore.txTitle', { merchant: 'Stellantis', total: 120 }))).toBeInTheDocument()
     expect(screen.getByText('R$6,000.00')).toBeInTheDocument()

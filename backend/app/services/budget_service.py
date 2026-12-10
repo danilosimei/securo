@@ -14,6 +14,7 @@ from app.models.transaction import Transaction
 from app.models.user import User
 from app.schemas.budget import BudgetCreate, BudgetUpdate, BudgetVsActual
 from app.services._query_filters import (
+    counts_as_spent,
     counts_as_user_pnl,
     owner_split_offset_by_category,
     reporting_date_col,
@@ -285,7 +286,7 @@ async def get_budget_vs_actual(
             report_date < month_end,
             Transaction.category_id.isnot(None),
             report_date <= app_today(),
-            Transaction.status == "posted",
+            counts_as_spent(app_today()),
             counts_as_user_pnl(),
         )
         .group_by(Transaction.category_id)
@@ -379,7 +380,7 @@ async def get_budget_vs_actual(
             report_date < prev_month_end,
             Transaction.category_id.isnot(None),
             report_date <= app_today(),
-            Transaction.status == "posted",
+            counts_as_spent(app_today()),
             counts_as_user_pnl(),
         )
         .group_by(Transaction.category_id)

@@ -158,3 +158,62 @@ async def test_dashboard_expenses_match_the_reports_breakdown_total(client, auth
         )
     ).json()
     assert f"{sum(row['total'] for row in spending):.2f}" == breakdown["total"]
+
+
+@pytest.mark.asyncio
+async def test_pending_card_charge_counts_as_spent_once(
+    client, auth_headers, world, session, test_user, test_account
+):
+    """A pending card charge is on the open bill: spent already, not forecast.
+    A future-dated one (a later installment) stays forecast."""
+    from decimal import Decimal
+
+    from app.models.account import Account
+
+    card = Account(
+        id=uuid.uuid4(), user_id=test_user.id, workspace_id=test_account.workspace_id,
+        name="Cartao", type="credit_card", balance=Decimal("0"), currency="BRL",
+    )
+    session.add(card)
+    await session.flush()
+    _tx(session, test_user, card, "ifood", amount="45.00", day=date.today(), status="pending")
+    _tx(session, test_user, card, "parcela", amount="30.00", day=date.today() + timedelta(days=40), status="pending")
+    _tx(session, test_user, test_account, "pix agendado", amount="70.00", day=date.today(), status="pending")
+    await session.commit()
+
+    body = (await client.get("/api/dashboard/summary", headers=auth_headers)).json()
+    assert body["monthly_expenses"] == 45.0
+    # The card charge once (actual), the scheduled Pix as forecast; the
+    # installment lands next month, outside this one.
+    assert body["projected_expenses"] == 115.0
+
+
+@pytest.mark.asyncio
+async def test_transactions_status_spent_lists_what_the_reports_count(
+    client, auth_headers, world, session, test_user, test_account
+):
+    from decimal import Decimal
+
+    from app.models.account import Account
+
+    card = Account(
+        id=uuid.uuid4(), user_id=test_user.id, workspace_id=test_account.workspace_id,
+        name="Cartao", type="credit_card", balance=Decimal("0"), currency="BRL",
+    )
+    session.add(card)
+    await session.flush()
+    today = date.today()
+    _tx(session, test_user, card, "ifood", amount="45.00", day=today, status="pending")
+    _tx(session, test_user, card, "parcela", amount="30.00", day=today + timedelta(days=40), status="pending")
+    _tx(session, test_user, test_account, "pix agendado", amount="70.00", day=today, status="pending")
+    _tx(session, test_user, test_account, "padaria", amount="10.00", day=today)
+    await session.commit()
+
+    body = (await client.get(
+        "/api/transactions",
+        params={"status": "spent", "from": today.replace(day=1).isoformat(),
+                "to": (today + timedelta(days=60)).isoformat(), "user_pnl_only": True},
+        headers=auth_headers,
+    )).json()
+    assert sorted(t["description"] for t in body["items"]) == ["ifood", "padaria"]
+    assert body["summary"]["expense"] == 55.0

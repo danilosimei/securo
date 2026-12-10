@@ -12,7 +12,7 @@ describe('drilldownTransactionParams', () => {
   it('filters by category and store, posted and in the P&L', () => {
     expect(drilldownTransactionParams({ range, categoryId: 'c1', merchantKey: 'stellantis', page: 2 })).toEqual({
       from: '2025-10-01', to: '2026-09-30', category_id: 'c1', merchant_key: 'stellantis',
-      status: 'posted', user_pnl_only: true, page: 2, limit: 50,
+      status: 'spent', user_pnl_only: true, page: 2, limit: 50,
     })
   })
 
